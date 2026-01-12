@@ -3,9 +3,11 @@
 #include "memlayout.h"
 #include "riscv.h"
 #include "defs.h"
-
+#include "dtb.h"
 void main();
 void timerinit();
+
+/* uint32 phys_mem_size = 0; */
 
 // entry.S needs one stack per CPU.
 __attribute__ ((aligned (16))) char stack0[4096 * NCPU];
@@ -14,6 +16,12 @@ __attribute__ ((aligned (16))) char stack0[4096 * NCPU];
 void
 start()
 {
+  /* uint64 dtb_addr; */
+  /* asm( */
+  /*   "mv %0,t3" */
+  /*   :"=r"(dtb_addr) */
+  /*   ); */
+  /* phys_mem_size = get_phys_mem(dtb_addr); */
   // set M Previous Privilege mode to Supervisor, for mret.
   unsigned long x = r_mstatus();
   x &= ~MSTATUS_MPP_MASK;

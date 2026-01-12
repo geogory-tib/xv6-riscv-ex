@@ -20,6 +20,16 @@ int flags2perm(int flags)
     return perm;
 }
 
+int get_shebang_interpt(char *ret_path, char *program_data){
+  //char ch = 0;
+  int i = 0; 
+  for(i = 0;program_data[i] != '\n';i++){
+    ret_path[i] = program_data[i];
+  }
+  ret_path[i] = '\0';
+  return i;
+}
+
 //
 // the implementation of the exec() system call
 //
@@ -45,9 +55,23 @@ kexec(char *path, char **argv)
   ilock(ip);
 
   // Read the ELF header.
-  if(readi(ip, 0, (uint64)&elf, 0, sizeof(elf)) != sizeof(elf))
+  if(readi(ip, 0, (uint64)&elf, 0, sizeof(elf)) != sizeof(elf)){
+    //if data doesn't match the elf header check if it's a shebanged file
+    char *data =(void *)(&elf);
+    if(data[0] == '#' && data[1] =='!'){
+      char interpt_path[512]; // currently just allocate this on the stack
+      char **she_bang_argv = kalloc();
+      get_shebang_interpt(interpt_path,&data[2]);
+      she_bang_argv[0] = interpt_path;
+      she_bang_argv[1] =  path;
+      she_bang_argv[2] = 0x0;
+      int ret = kexec(interpt_path,she_bang_argv);
+      kfree(she_bang_argv);
+      iunlockput(ip);
+      return ret;
+    }
     goto bad;
-
+  }
   // Is this really an ELF file?
   if(elf.magic != ELF_MAGIC)
     goto bad;
